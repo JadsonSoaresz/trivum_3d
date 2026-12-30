@@ -1,0 +1,72 @@
+@import "tailwindcss";
+@import "@fontsource-variable/instrument-sans";
+
+@theme {
+  --font-sans: "Instrument Sans Variable", system-ui, sans-serif;
+  --color-tinta: #14212b;
+  --color-suave: #55646e;
+  --color-fundo: #f1f4f4;
+  --color-linha: #dbe2e2;
+  --color-marca: #0b6f6a;
+  --color-marca-escura: #08544f;
+  --color-marca-clara: #e0f0ee;
+  --color-azul: #1d5fa8; --color-azul-claro: #e3eefa;
+  --color-verde: #1f7a3f; --color-verde-claro: #e2f3e7;
+  --color-ambar: #8a5a00; --color-ambar-claro: #fcf0d4;
+  --color-vermelho: #b3261e; --color-vermelho-claro: #fce8e6;
+}
+
+@layer base {
+  html { color-scheme: light; }
+  body { @apply bg-fundo text-tinta font-sans text-[15px] leading-normal antialiased; }
+  h1 { @apply text-2xl font-semibold tracking-tight; text-wrap: balance; }
+  h2 { @apply text-[17px] font-semibold; }
+  button, [role="button"], summary { cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--color-marca); outline-offset: 2px; }
+  a.link, .link { @apply text-marca underline decoration-marca/30 underline-offset-2 hover:decoration-marca; }
+}
+
+@layer components {
+  .cartao { @apply rounded-lg border border-linha bg-white p-4 sm:p-5; }
+  .botao { @apply inline-flex min-h-10 items-center justify-center gap-2 whitespace-nowrap rounded-md bg-marca px-4 py-2 font-medium text-white transition-colors hover:bg-marca-escura disabled:opacity-55; }
+  .botao-claro { @apply inline-flex min-h-10 items-center justify-center gap-2 whitespace-nowrap rounded-md border border-linha bg-white px-3.5 py-2 font-medium text-tinta transition-colors hover:bg-fundo disabled:opacity-55; }
+  .botao-perigo { @apply inline-flex min-h-10 items-center justify-center gap-2 whitespace-nowrap rounded-md border border-vermelho/35 bg-white px-3.5 py-2 font-medium text-vermelho transition-colors hover:bg-vermelho-claro disabled:opacity-55; }
+  .botao-grande { @apply min-h-13 text-base; }
+  .botao-texto { @apply inline-flex min-h-8 items-center gap-1.5 rounded px-1.5 text-sm font-medium text-marca hover:bg-marca-clara; }
+  .campo { @apply block min-h-10 w-full min-w-0 rounded-md border border-[#b9c4c5] bg-white px-3 py-2 text-tinta placeholder:text-[#8a979d]; }
+  textarea.campo { @apply min-h-20; }
+  .rotulo { @apply mb-1 block text-sm font-medium; }
+  .dica { @apply mt-1 text-[13px] text-suave; }
+  .botao svg, .botao-claro svg, .botao-perigo svg, .botao-texto svg { flex-shrink: 0; }
+  .num { font-variant-numeric: tabular-nums; }
+
+  .tabela { @apply w-full border-collapse text-left text-[14.5px]; }
+  .tabela th { @apply border-b border-linha px-3 py-2 text-[13px] font-medium text-suave; }
+  .tabela td { @apply border-b border-linha/70 px-3 py-2.5 align-middle; }
+  .tabela tr:last-child td { border-bottom: 0; }
+  .tabela tbody tr:hover { background: #f8fafa; }
+  .tabela .d { @apply text-right whitespace-nowrap; font-variant-numeric: tabular-nums; }
+
+  /* No celular, cada linha da tabela vira um bloco com o nome da coluna ao lado do valor. */
+  @media (max-width: 640px) {
+    .tabela thead { @apply sr-only; }
+    .tabela, .tabela tbody, .tabela tr { display: block; }
+    .tabela tr { @apply border-b border-linha py-2.5; }
+    .tabela tr:last-child { border-bottom: 0; }
+    .tabela td, .tabela td.d { @apply flex items-center justify-between gap-4 border-0 px-0 py-1 text-right; }
+    .tabela td::before { content: attr(data-l); @apply shrink-0 text-left text-[13px] text-suave; }
+    .tabela td:empty { display: none; }
+    .tabela td:first-child { @apply font-medium; }
+  }
+
+  /* Camadas de impressão: o progresso cresce de baixo para cima, como a peça na mesa. */
+  .camadas { @apply relative w-11 shrink-0 overflow-hidden rounded-[5px] border border-linha bg-fundo; }
+  .camadas > i { @apply absolute inset-x-0 bottom-0 block; transition: height .6s ease-out;
+    background-image: repeating-linear-gradient(to top, transparent 0 3px, rgb(255 255 255 / .55) 3px 4px); }
+  .trilho { @apply h-1.5 w-full overflow-hidden rounded-full bg-linha; }
+  .trilho > i { @apply block h-full rounded-full bg-marca; }
+
+  dialog.modal { @apply m-auto w-[min(34rem,calc(100vw-1.5rem))] max-h-[calc(100dvh-1.5rem)] overflow-y-auto rounded-xl border border-linha bg-white p-5 text-tinta shadow-xl; }
+  dialog.modal::backdrop { background: rgb(20 33 43 / .45); }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

@@ -1,0 +1,20 @@
+import Link from "next/link";
+import { Campo, Dados, Titulo } from "@/componentes/ui";
+import { data, dinheiro, hojeISO, pct, somarDias, somarMeses } from "@/lib/formato";
+import { STATUS_PEDIDO } from "@/lib/rotulos";
+import { resultado } from "@/lib/servicos/financeiro";
+import { pagina } from "@/lib/sessao";
+export const metadata = { title: "Relatórios" };
+export default async function Relatorios({ searchParams }: { searchParams: Promise<{ de?: string; ate?: string }> }) {
+  const { ler } = await pagina();
+  const q = await searchParams, ok = (v?: string) => (v && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v)) ? v : null);
+  const mes = `${hojeISO().slice(0, 7)}-01`, de = ok(q.de) ?? mes, ate = ok(q.ate) ?? hojeISO();
+  const d = await ler(async (tx) => ({ r: await resultado(tx, de, ate), ps: await tx.q("select r.*, c.nome from pedido_resultado r join cliente c on c.id = r.cliente_id where (r.aprovado_em at time zone 'America/Sao_Paulo')::date between $1 and $2 order by r.numero desc", [de, ate]) }));
+  const { r } = d, per = `de=${de}&ate=${ate}`;
+  const atalhos: [string, string, string][] = [["Este mês", mes, hojeISO()], ["Mês passado", somarMeses(mes, -1), somarDias(mes, -1)], ["Este ano", `${mes.slice(0, 4)}-01-01`, hojeISO()]];
+  return <><Titulo sub="Pedidos pela data de aprovação.">Relatórios</Titulo>
+    <form className="cartao mb-5 flex flex-wrap items-end gap-3"><Campo rotulo="De" name="de" type="date" defaultValue={de} key={`d${de}`} /><Campo rotulo="Até" name="ate" type="date" defaultValue={ate} key={`a${ate}`} /><button className="botao">Ver período</button><span className="flex flex-wrap gap-1">{atalhos.map(([n, a, b]) => <Link key={n} className="botao-texto" href={`/relatorios?de=${a}&ate=${b}`}>{n}</Link>)}</span></form>
+    <div className="grid items-start gap-5 xl:grid-cols-[1fr_22rem]"><section className="cartao"><h2 className="mb-2">Resultado por pedido</h2>{!d.ps.length ? <p className="text-suave">Nenhum pedido aprovado neste período.</p> : <table className="tabela"><thead><tr><th>Pedido</th><th>Status</th><th className="d">Faturamento</th><th className="d">Custo</th><th className="d">Lucro</th><th className="d">Margem</th></tr></thead><tbody>{d.ps.map((p) => { const l = p.faturado - p.impostos - p.custo; return <tr key={p.id}><td data-l="Pedido"><Link className="link" href={`/pedidos/${p.id}`}>{p.numero}, {p.nome}</Link></td><td data-l="Status">{STATUS_PEDIDO[p.status].nome}</td><td data-l="Faturamento" className="d">{dinheiro(p.faturado)}</td><td data-l="Custo" className="d">{dinheiro(p.custo)}</td><td data-l="Lucro" className={`d ${l < 0 ? "text-vermelho" : ""}`}>{dinheiro(l)}</td><td data-l="Margem" className="d">{p.faturado > 0 ? pct((l / p.faturado) * 100) : "–"}</td></tr>; })}</tbody></table>}<p className="dica mt-3">Pedidos prontos ou entregues usam o custo real, com as falhas. Nos demais vale o orçado, ou o já gasto se for maior.</p></section>
+      <div className="space-y-5"><section className="cartao"><h2 className="mb-3">{data(de)} a {data(ate)}</h2><Dados itens={[["Pedidos", r.pedidos], ["Faturamento", dinheiro(r.faturamento)], ["Impostos e taxas", `− ${dinheiro(r.impostos)}`], ["Custo dos pedidos", `− ${dinheiro(r.custo)}`], ["Despesas gerais", `− ${dinheiro(r.despesas)}`], ["Lucro", <b key="l" className={r.lucro < 0 ? "text-vermelho" : ""}>{dinheiro(r.lucro)}</b>], ["Margem", r.faturamento > 0 ? pct((r.lucro / r.faturamento) * 100) : "–"], ["Perdido em falhas (já no custo)", dinheiro(r.perdas)]]} /></section>
+        <section className="cartao"><h2 className="mb-2">Baixar do período</h2><ul className="space-y-1.5">{[["resultado", "Resultado por pedido"], ["pedidos", "Pedidos"], ["recebimentos", "Contas a receber"], ["despesas", "Despesas"]].map(([k, n]) => <li key={k} className="flex justify-between"><span>{n}</span><span className="flex gap-3"><a className="link" href={`/api/exportar/${k}?${per}`}>CSV</a><a className="link" target="_blank" href={`/api/exportar/${k}?formato=pdf&${per}`}>PDF</a></span></li>)}</ul></section></div></div></>;
+}
